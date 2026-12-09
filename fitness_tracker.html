@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fitness Tracker — Weight, Calories & Running</title>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* Minimal utility styles for smooth scrolling and safe-area padding */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pb-safe {
+      padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 768px) {
+      .pb-safe {
+        padding-bottom: 2.5rem;
+      }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col md:flex-row">
+
+  <!-- ==================== DESKTOP SIDEBAR ==================== -->
+  <aside class="hidden md:flex md:flex-col md:w-64 md:fixed md:inset-y-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-30">
+    <div class="flex items-center justify-between px-6 h-16 border-b border-slate-200 dark:border-slate-800">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <span class="font-bold text-lg tracking-tight">PulseTrack</span>
+      </div>
+    </div>
+
+    <nav class="flex-1 px-4 py-6 space-y-1.5" aria-label="Sidebar Navigation">
+      <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+        </svg>
+        Dashboard
+      </button>
+
+      <button onclick="switchTab('log')" data-nav="log" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+        </svg>
+        Log Entry
+      </button>
+
+      <button onclick="switchTab('history')" data-nav="history" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        History
+      </button>
+
+      <button onclick="switchTab('settings')" data-nav="settings" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+        Goals &amp; Settings
+      </button>
+    </nav>
+
+    <div class="p-4 border-t border-slate-200 dark:border-slate-800">
+      <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium transition-colors">
+        <span class="flex items-center gap-2.5">
+          <span class="theme-icon-sun hidden dark:inline">☀️</span>
+          <span class="theme-icon-moon inline dark:hidden">🌙</span>
+          <span class="theme-label">Dark Mode</span>
+        </span>
+        <span class="text-xs text-slate-500 dark:text-slate-400">Toggle</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== MOBILE TOP HEADER ==================== -->
+  <header class="md:hidden sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 h-14 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center text-white shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+        </svg>
+      </div>
+      <span class="font-bold text-base tracking-tight">PulseTrack</span>
+    </div>
+    <button onclick="toggleTheme()" aria-label="Toggle Dark Mode" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+      <span class="hidden dark:inline text-base">☀️</span>
+      <span class="inline dark:hidden text-base">🌙</span>
+    </button>
+  </header>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="flex-1 md:ml-64 pb-safe w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-section space-y-6 fade-in">
+      <!-- Header + Quick Actions -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Dashboard</h1>
+          <p id="dashboard-date" class="text-sm text-slate-500 dark:text-slate-400 mt-0.5"></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="quickLog('weight')" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-95">
+            <span>⚖️</span> Log Weight
+          </button>
+          <button onclick="quickLog('calories')" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-95">
+            <span>🍽️</span> Log Meal
+          </button>
+          <button onclick="quickLog('run')" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-95">
+            <span>🏃</span> Log Run
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty State Banner (shown when no data exists at all) -->
+      <div id="dashboard-empty-banner" class="hidden rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 mx-auto flex items-center justify-center text-2xl">📊</div>
+        <h2 class="text-lg font-bold">Welcome to PulseTrack!</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+          Start logging your weight, meals, or runs to see your trends come to life—or load 14 days of realistic sample data to preview the charts right away.
+        </p>
+        <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+          <button onclick="confirmLoadSampleData()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-all">
+            Load 14-Day Sample Data
+          </button>
+          <button onclick="quickLog('weight')" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold transition-all">
+            Log First Entry
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- KPI 1: Weight -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Latest Weight</span>
+            <span class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-base">⚖️</span>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline gap-2">
+              <span id="kpi-weight-val" class="text-3xl font-extrabold tracking-tight">--</span>
+              <span id="kpi-weight-delta" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">No data</span>
+            </div>
+            <p id="kpi-weight-goal" class="text-xs text-slate-500 dark:text-slate-400 mt-2">Goal: --</p>
+          </div>
+        </div>
+
+        <!-- KPI 2: Today's Calories -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Today's Calories</span>
+            <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-base">🔥</span>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline justify-between">
+              <span id="kpi-cal-val" class="text-3xl font-extrabold tracking-tight">0</span>
+              <span id="kpi-cal-target" class="text-xs font-medium text-slate-500 dark:text-slate-400">/ 2,200 kcal</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-3">
+              <div id="kpi-cal-bar" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <p id="kpi-cal-rem" class="text-xs text-slate-500 dark:text-slate-400 mt-2">2,200 kcal remaining</p>
+          </div>
+        </div>
+
+        <!-- KPI 3: Weekly Running Mileage -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Weekly Running</span>
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-base">🏃</span>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline justify-between">
+              <span id="kpi-run-val" class="text-3xl font-extrabold tracking-tight">0.0</span>
+              <span id="kpi-run-target" class="text-xs font-medium text-slate-500 dark:text-slate-400">/ 25 km</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-3">
+              <div id="kpi-run-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <p id="kpi-run-count" class="text-xs text-slate-500 dark:text-slate-400 mt-2">0 runs this week</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timeframe Switcher -->
+      <div class="flex items-center justify-between pt-2">
+        <h2 class="text-lg font-bold tracking-tight">Progress Charts</h2>
+        <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800">
+          <button onclick="setChartTimeframe('7D')" data-tf="7D" class="tf-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">7D</button>
+          <button onclick="setChartTimeframe('30D')" data-tf="30D" class="tf-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">30D</button>
+          <button onclick="setChartTimeframe('All')" data-tf="All" class="tf-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">All</button>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Weight Trend Line Chart -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-base">Weight Trend</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Dashed line indicates your target weight</p>
+            </div>
+            <span class="unit-weight-badge text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">kg</span>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="weightChart"></canvas>
+            <div id="weightChartEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-sm">
+              <span>No weight entries in this timeframe</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Calorie Intake Bar Chart -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-base">Daily Calorie Intake</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Dashed line indicates daily target</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">kcal</span>
+          </div>
+          <div class="relative h-60 w-full">
+            <canvas id="calorieChart"></canvas>
+            <div id="calorieChartEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-sm">
+              <span>No calorie entries in this timeframe</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Running Distance Bar Chart -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-base">Running Distance</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Total distance by day</p>
+            </div>
+            <span class="unit-dist-badge text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">km</span>
+          </div>
+          <div class="relative h-60 w-full">
+            <canvas id="runChart"></canvas>
+            <div id="runChartEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-sm">
+              <span>No runs logged in this timeframe</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LOG ==================== -->
+    <section id="tab-log" class="tab-section hidden space-y-6 fade-in max-w-2xl mx-auto">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Log Entry</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Record your daily metrics quickly and accurately.</p>
+      </div>
+
+      <!-- Segmented Tabs -->
+      <div class="grid grid-cols-3 p-1.5 rounded-2xl bg-slate-200/75 dark:bg-slate-800/90">
+        <button onclick="switchLogSubTab('weight')" data-logtab="weight" class="log-sub-btn py-2.5 rounded-xl text-sm font-semibold transition-all">⚖️ Weight</button>
+        <button onclick="switchLogSubTab('calories')" data-logtab="calories" class="log-sub-btn py-2.5 rounded-xl text-sm font-semibold transition-all">🍽️ Calories</button>
+        <button onclick="switchLogSubTab('run')" data-logtab="run" class="log-sub-btn py-2.5 rounded-xl text-sm font-semibold transition-all">🏃 Run</button>
+      </div>
+
+      <!-- 2A. Weight Form -->
+      <div id="log-form-weight" class="log-panel bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <form onsubmit="handleWeightSubmit(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Date</label>
+              <input type="date" id="weight-date" required class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm font-medium" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Weight (<span class="unit-weight-label">kg</span>)</label>
+              <input type="number" step="0.1" min="20" max="500" id="weight-value" placeholder="e.g. 72.5" required class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm font-medium" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Note (Optional)</label>
+            <input type="text" id="weight-note" placeholder="e.g. Morning fasted weigh-in" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm" />
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition-all active:scale-[0.99]">
+            Save Weight Entry
+          </button>
+        </form>
+      </div>
+
+      <!-- 2B. Calorie Form -->
+      <div id="log-form-calories" class="log-panel hidden space-y-5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <form onsubmit="handleCalorieSubmit(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Date</label>
+                <input type="date" id="cal-date" required class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-amber-500 focus:outline-none text-sm font-medium" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Meal Type</label>
+                <select id="cal-type" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-amber-500 focus:outline-none text-sm font-medium">
+                  <option value="Breakfast">Breakfast</option>
+                  <option value="Lunch">Lunch</option>
+                  <option value="Dinner">Dinner</option>
+                  <option value="Snack">Snack</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Meal / Food Description</label>
+              <input type="text" id="cal-desc" placeholder="e.g. Grilled chicken salad with avocado" required class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-amber-500 focus:outline-none text-sm" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Calories (kcal)</label>
+                <input type="number" min="1" max="10000" id="cal-amount" placeholder="e.g. 520" required class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-amber-500 focus:outline-none text-sm font-medium" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Protein (g) — Optional</label>
+                <input type="number" min="0" max="500" id="cal-protein" placeholder="e.g. 42" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-amber-500 focus:outline-none text-sm font-medium" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition-all active:scale-[0.99]">
+              Save Meal Entry
+            </button>
+          </form>
+        </div>
+
+        <!-- Today's Logged Meals -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm">Today's Logged Meals</h3>
+            <span id="today-meals-total" class="text-xs font-semibold text-amber-600 dark:text-amber-400">0 kcal</span>
+          </div>
+          <div id="today-meals-list" class="space-y-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 2C. Run Form -->
+      <div id="log-form-run" class="log-panel hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <form onsubmit="handleRunSubmit(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Date</label>
+              <input type="date" id="run-date" required class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm font-medium" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Run Type</label>
+              <select id="run-type" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm font-medium">
+                <option value="Easy">Easy</option>
+                <option value="Tempo">Tempo</option>
+                <option value="Long Run">Long Run</option>
+                <option value="Intervals">Intervals</option>
+                <option value="Race">Race</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Distance (<span class="unit-dist-label">km</span>)</label>
+              <input type="number" step="0.01" min="0.1" max="300" id="run-dist" oninput="updateLivePace()" placeholder="e.g. 5.0" required class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm font-medium" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Duration (minutes)</label>
+              <input type="number" step="0.1" min="1" max="1500" id="run-duration" oninput="updateLivePace()" placeholder="e.g. 28.5" required class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm font-medium" />
+            </div>
+          </div>
+
+          <!-- Real-time Pace Preview -->
+          <div class="flex items-center justify-between px-4 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/60">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Calculated Pace</span>
+            <span id="run-live-pace" class="text-base font-extrabold text-emerald-700 dark:text-emerald-300">--:-- /km</span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Notes (Optional)</label>
+            <input type="text" id="run-note" placeholder="e.g. Felt strong on the final kilometer" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm" />
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition-all active:scale-[0.99]">
+            Save Run Entry
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: HISTORY ==================== -->
+    <section id="tab-history" class="tab-section hidden space-y-5 fade-in max-w-4xl mx-auto">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">History</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">All your logged entries sorted by most recent.</p>
+        </div>
+        <!-- Filter Pills -->
+        <div class="inline-flex p-1 rounded-xl bg-slate-200/75 dark:bg-slate-800 self-start sm:self-auto">
+          <button onclick="setHistoryFilter('all')" data-hfilter="all" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">All</button>
+          <button onclick="setHistoryFilter('weight')" data-hfilter="weight" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Weight</button>
+          <button onclick="setHistoryFilter('calories')" data-hfilter="calories" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Calories</button>
+          <button onclick="setHistoryFilter('run')" data-hfilter="run" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Runs</button>
+        </div>
+      </div>
+
+      <div id="history-list" class="space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: GOALS & SETTINGS ==================== -->
+    <section id="tab-settings" class="tab-section hidden space-y-6 fade-in max-w-2xl mx-auto">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Goals &amp; Settings</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Customize your targets, preferred units, and manage your data.</p>
+      </div>
+
+      <!-- Unit System -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="font-bold text-base">Unit System</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Automatically converts all displayed weights, distances, and paces.</p>
+        </div>
+        <div class="inline-flex p-1 rounded-xl bg-slate-200/75 dark:bg-slate-800 self-start sm:self-auto">
+          <button onclick="setUnitSystem('metric')" data-unit="metric" class="unit-btn px-4 py-2 rounded-lg text-xs font-semibold transition-all">Metric (kg, km)</button>
+          <button onclick="setUnitSystem('imperial')" data-unit="imperial" class="unit-btn px-4 py-2 rounded-lg text-xs font-semibold transition-all">Imperial (lbs, mi)</button>
+        </div>
+      </div>
+
+      <!-- Goals Form -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <h2 class="font-bold text-base mb-4">Personal Goals</h2>
+        <form onsubmit="handleGoalsSubmit(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Target Weight (<span class="unit-weight-label">kg</span>)</label>
+              <input type="number" step="0.1" min="20" max="500" id="goal-weight" required class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm font-medium" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Daily Calories (kcal)</label>
+              <input type="number" min="800" max="10000" id="goal-calories" required class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm font-medium" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Weekly Run (<span class="unit-dist-label">km</span>)</label>
+              <input type="number" step="0.5" min="1" max="500" id="goal-run" required class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm font-medium" />
+            </div>
+          </div>
+          <button type="submit" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition-all">
+            Save Goals
+          </button>
+        </form>
+      </div>
+
+      <!-- Data Management -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+        <div>
+          <h2 class="font-bold text-base">Data Persistence &amp; Portability</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">All data is stored locally in your browser. Export backups anytime.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button onclick="exportJSON()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold transition-colors">
+            <span>📦</span> Export JSON Backup
+          </button>
+          <button onclick="exportCSV()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold transition-colors">
+            <span>📄</span> Export CSV Summary
+          </button>
+          <label class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold transition-colors cursor-pointer">
+            <span>📥</span> Import JSON Backup
+            <input type="file" id="import-json-input" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+          <button onclick="confirmLoadSampleData()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-sm font-semibold transition-colors">
+            <span>✨</span> Load 14-Day Sample Data
+          </button>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button onclick="confirmResetAll()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950 text-rose-600 dark:text-rose-400 text-sm font-semibold transition-colors">
+            🗑️ Reset All Data
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-[env(safe-area-inset-bottom)]">
+    <div class="grid grid-cols-4 h-16">
+      <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+        </svg>
+        <span>Dashboard</span>
+      </button>
+      <button onclick="switchTab('log')" data-nav="log" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+        </svg>
+        <span>Log</span>
+      </button>
+      <button onclick="switchTab('history')" data-nav="history" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span>History</span>
+      </button>
+      <button onclick="switchTab('settings')" data-nav="settings" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+        <span>Goals</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== CUSTOM CONFIRMATION MODAL ==================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4 fade-in">
+      <h3 id="modal-title" class="text-lg font-bold">Confirm Action</h3>
+      <p id="modal-message" class="text-sm text-slate-600 dark:text-slate-400"></p>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold transition-colors">
+          Cancel
+        </button>
+        <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition-colors">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold shadow-lg transition-all">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg">Saved!</span>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    // ==========================================
+    // CONSTANTS & STATE MANAGEMENT
+    // ==========================================
+    const STORAGE_KEY = 'pulsetrack_fitness_v1';
+    const KG_TO_LBS = 2.20462;
+    const KM_TO_MI = 0.621371;
+
+    const DEFAULT_STATE = {
+      settings: {
+        unit: 'metric', // 'metric' (kg, km) | 'imperial' (lbs, mi)
+        theme: 'light',
+        goals: {
+          weightKg: 70.0,
+          dailyCalories: 2200,
+          weeklyRunKm: 25.0
+        }
+      },
+      weights: [],   // { id, date: 'YYYY-MM-DD', weightKg, note, createdAt }
+      calories: [],  // { id, date: 'YYYY-MM-DD', description, calories, mealType, protein, createdAt }
+      runs: []       // { id, date: 'YYYY-MM-DD', distanceKm, durationMin, runType, note, createdAt }
+    };
+
+    let appState = loadState();
+    let activeTab = 'dashboard';
+    let activeLogSubTab = 'weight';
+    let chartTimeframe = '7D'; // '7D' | '30D' | 'All'
+    let historyFilter = 'all'; // 'all' | 'weight' | 'calories' | 'run'
+
+    // Chart.js instances
+    let weightChartInstance = null;
+    let calorieChartInstance = null;
+    let runChartInstance = null;
+
+    // Modal callback
+    let pendingModalAction = null;
+
+    // ==========================================
+    // STORAGE & HELPERS
+    // ==========================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          settings: {
+            ...DEFAULT_STATE.settings,
+            ...(parsed.settings || {}),
+            goals: { ...DEFAULT_STATE.settings.goals, ...(parsed.settings?.goals || {}) }
+          },
+          weights: Array.isArray(parsed.weights) ? parsed.weights : [],
+          calories: Array.isArray(parsed.calories) ? parsed.calories : [],
+          runs: Array.isArray(parsed.runs) ? parsed.runs : []
+        };
+      } catch (e) {
+        console.error('Failed to load state:', e);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Failed to save state:', e);
+        showToast('Storage full or unavailable', '⚠️');
+      }
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    // Unit conversion helpers (all data stored internally in metric)
+    function isMetric() {
+      return appState.settings.unit === 'metric';
+    }
+    function weightUnit() {
+      return isMetric() ? 'kg' : 'lbs';
+    }
+    function distUnit() {
+      return isMetric() ? 'km' : 'mi';
+    }
+    function toDisplayWeight(kg) {
+      return isMetric() ? Number(kg.toFixed(1)) : Number((kg * KG_TO_LBS).toFixed(1));
+    }
+    function fromInputWeight(val) {
+      const num = parseFloat(val);
+      return isMetric() ? num : num / KG_TO_LBS;
+    }
+    function toDisplayDist(km) {
+      return isMetric() ? Number(km.toFixed(2)) : Number((km * KM_TO_MI).toFixed(2));
+    }
+    function fromInputDist(val) {
+      const num = parseFloat(val);
+      return isMetric() ? num : num / KM_TO_MI;
+    }
+    function formatPace(durationMin, distKm) {
+      if (!durationMin || !distKm || distKm <= 0) return `--:-- /${distUnit()}`;
+      const distInUnit = isMetric() ? distKm : distKm * KM_TO_MI;
+      const paceMin = durationMin / distInUnit;
+      const mins = Math.floor(paceMin);
+      const secs = Math.round((paceMin - mins) * 60);
+      if (secs === 60) return `${mins + 1}:00 /${distUnit()}`;
+      return `${mins}:${secs.toString().padStart(2, '0')} /${distUnit()}`;
+    }
+
+    function formatDisplayDate(isoDate) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function formatShortDate(isoDate) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+
+    // ==========================================
+    // THEME MANAGEMENT
+    // ==========================================
+    function applyTheme() {
+      const html = document.documentElement;
+      if (appState.settings.theme === 'dark') {
+        html.classList.add('dark');
+      } else {
+        html.classList.remove('dark');
+      }
+      document.querySelectorAll('.theme-label').forEach(el => {
+        el.textContent = appState.settings.theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+      });
+    }
+
+    function toggleTheme() {
+      appState.settings.theme = appState.settings.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+      if (activeTab === 'dashboard') renderCharts();
+    }
+
+    // ==========================================
+    // NAVIGATION & UI CONTROLS
+    // ==========================================
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      // Update Desktop Sidebar active state
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === tab;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+          isActive
+            ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400'
+            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+        }`;
+      });
+
+      // Update Mobile Bottom Nav active state
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const isActive = btn.dataset.nav === tab;
+        btn.className = `nav-btn-mobile flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${
+          isActive
+            ? 'text-indigo-600 dark:text-indigo-400'
+            : 'text-slate-500 dark:text-slate-400'
+        }`;
+      });
+
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function quickLog(subTab) {
+      switchTab('log');
+      switchLogSubTab(subTab);
+    }
+
+    function switchLogSubTab(subTab) {
+      activeLogSubTab = subTab;
+      document.querySelectorAll('.log-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`log-form-${subTab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.log-sub-btn').forEach(btn => {
+        const isActive = btn.dataset.logtab === subTab;
+        btn.className = `log-sub-btn py-2.5 rounded-xl text-sm font-semibold transition-all ${
+          isActive
+            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+        }`;
+      });
+
+      if (subTab === 'calories') renderTodayMeals();
+      if (subTab === 'run') updateLivePace();
+    }
+
+    function setChartTimeframe(tf) {
+      chartTimeframe = tf;
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        const isActive = btn.dataset.tf === tf;
+        btn.className = `tf-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+          isActive
+            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+        }`;
+      });
+      renderCharts();
+    }
+
+    function setHistoryFilter(filter) {
+      historyFilter = filter;
+      document.querySelectorAll('.hfilter-btn').forEach(btn => {
+        const isActive = btn.dataset.hfilter === filter;
+        btn.className = `hfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+          isActive
+            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+        }`;
+      });
+      renderHistory();
+    }
+
+    // ==========================================
+    // TOAST & MODAL
+    // ==========================================
+    let toastTimer = null;
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+
+    function openModal(title, message, confirmLabel, confirmColorClass, onConfirm) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').textContent = message;
+      const btn = document.getElementById('modal-confirm-btn');
+      btn.textContent = confirmLabel;
+      btn.className = `px-4 py-2 rounded-xl text-white text-sm font-semibold transition-colors ${confirmColorClass}`;
+      pendingModalAction = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      pendingModalAction = null;
+    }
+
+    document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+      if (typeof pendingModalAction === 'function') pendingModalAction();
+      closeModal();
+    });
+
+    // ==========================================
+    // FORM HANDLERS
+    // ==========================================
+    function handleWeightSubmit(e) {
+      e.preventDefault();
+      const date = document.getElementById('weight-date').value;
+      const val = parseFloat(document.getElementById('weight-value').value);
+      const note = document.getElementById('weight-note').value.trim();
+      if (!date || isNaN(val)) return;
+
+      appState.weights.push({
+        id: generateId(),
+        date,
+        weightKg: fromInputWeight(val),
+        note,
+        createdAt: Date.now()
+      });
+      saveState();
+      document.getElementById('weight-value').value = '';
+      document.getElementById('weight-note').value = '';
+      showToast(`Weight logged (${val.toFixed(1)} ${weightUnit()})`);
+      renderAll();
+    }
+
+    function handleCalorieSubmit(e) {
+      e.preventDefault();
+      const date = document.getElementById('cal-date').value;
+      const mealType = document.getElementById('cal-type').value;
+      const description = document.getElementById('cal-desc').value.trim();
+      const calories = parseInt(document.getElementById('cal-amount').value, 10);
+      const proteinRaw = document.getElementById('cal-protein').value;
+      const protein = proteinRaw ? parseInt(proteinRaw, 10) : null;
+      if (!date || !description || isNaN(calories)) return;
+
+      appState.calories.push({
+        id: generateId(),
+        date,
+        mealType,
+        description,
+        calories,
+        protein,
+        createdAt: Date.now()
+      });
+      saveState();
+      document.getElementById('cal-desc').value = '';
+      document.getElementById('cal-amount').value = '';
+      document.getElementById('cal-protein').value = '';
+      showToast(`Meal logged (${calories} kcal)`);
+      renderAll();
+    }
+
+    function handleRunSubmit(e) {
+      e.preventDefault();
+      const date = document.getElementById('run-date').value;
+      const runType = document.getElementById('run-type').value;
+      const distVal = parseFloat(document.getElementById('run-dist').value);
+      const durationMin = parseFloat(document.getElementById('run-duration').value);
+      const note = document.getElementById('run-note').value.trim();
+      if (!date || isNaN(distVal) || isNaN(durationMin)) return;
+
+      appState.runs.push({
+        id: generateId(),
+        date,
+        runType,
+        distanceKm: fromInputDist(distVal),
+        durationMin,
+        note,
+        createdAt: Date.now()
+      });
+      saveState();
+      document.getElementById('run-dist').value = '';
+      document.getElementById('run-duration').value = '';
+      document.getElementById('run-note').value = '';
+      updateLivePace();
+      showToast(`Run logged (${distVal.toFixed(2)} ${distUnit()})`);
+      renderAll();
+    }
+
+    function updateLivePace() {
+      const distVal = parseFloat(document.getElementById('run-dist').value);
+      const durVal = parseFloat(document.getElementById('run-duration').value);
+      const paceEl = document.getElementById('run-live-pace');
+      if (distVal > 0 && durVal > 0) {
+        paceEl.textContent = formatPace(durVal, fromInputDist(distVal));
+      } else {
+        paceEl.textContent = `--:-- /${distUnit()}`;
+      }
+    }
+
+    function handleGoalsSubmit(e) {
+      e.preventDefault();
+      const wVal = parseFloat(document.getElementById('goal-weight').value);
+      const cVal = parseInt(document.getElementById('goal-calories').value, 10);
+      const rVal = parseFloat(document.getElementById('goal-run').value);
+
+      if (!isNaN(wVal)) appState.settings.goals.weightKg = fromInputWeight(wVal);
+      if (!isNaN(cVal)) appState.settings.goals.dailyCalories = cVal;
+      if (!isNaN(rVal)) appState.settings.goals.weeklyRunKm = fromInputDist(rVal);
+
+      saveState();
+      showToast('Goals updated successfully');
+      renderAll();
+    }
+
+    function setUnitSystem(unit) {
+      appState.settings.unit = unit;
+      saveState();
+      updateUnitLabels();
+      renderAll();
+      showToast(`Switched to ${unit === 'metric' ? 'Metric (kg, km)' : 'Imperial (lbs, mi)'}`, '📏');
+    }
+
+    function updateUnitLabels() {
+      const w = weightUnit();
+      const d = distUnit();
+      document.querySelectorAll('.unit-weight-label, .unit-weight-badge').forEach(el => el.textContent = w);
+      document.querySelectorAll('.unit-dist-label, .unit-dist-badge').forEach(el => el.textContent = d);
+
+      document.querySelectorAll('.unit-btn').forEach(btn => {
+        const isActive = btn.dataset.unit === appState.settings.unit;
+        btn.className = `unit-btn px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
+          isActive
+            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+        }`;
+      });
+
+      // Populate settings goal inputs in current unit
+      document.getElementById('goal-weight').value = toDisplayWeight(appState.settings.goals.weightKg);
+      document.getElementById('goal-calories').value = appState.settings.goals.dailyCalories;
+      document.getElementById('goal-run').value = toDisplayDist(appState.settings.goals.weeklyRunKm);
+      updateLivePace();
+    }
+
+    // ==========================================
+    // RENDERING: DASHBOARD KPIs
+    // ==========================================
+    function renderDashboard() {
+      const today = getTodayISO();
+      document.getElementById('dashboard-date').textContent = new Date().toLocaleDateString(undefined, {
+        weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+      });
+
+      const hasAnyData = appState.weights.length > 0 || appState.calories.length > 0 || appState.runs.length > 0;
+      document.getElementById('dashboard-empty-banner').classList.toggle('hidden', hasAnyData);
+
+      // 1. Latest Weight KPI
+      const sortedWeights = [...appState.weights].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+      const goalW = toDisplayWeight(appState.settings.goals.weightKg);
+      if (sortedWeights.length > 0) {
+        const latest = toDisplayWeight(sortedWeights[0].weightKg);
+        document.getElementById('kpi-weight-val').textContent = `${latest} ${weightUnit()}`;
+
+        const deltaEl = document.getElementById('kpi-weight-delta');
+        if (sortedWeights.length > 1) {
+          const prev = toDisplayWeight(sortedWeights[1].weightKg);
+          const diff = Number((latest - prev).toFixed(1));
+          const sign = diff > 0 ? '+' : '';
+          deltaEl.textContent = `${sign}${diff} ${weightUnit()}`;
+          deltaEl.className = `text-xs font-semibold px-2 py-0.5 rounded-full ${
+            diff <= 0
+              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
+              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
+          }`;
+        } else {
+          deltaEl.textContent = 'First entry';
+          deltaEl.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500';
+        }
+
+        const toGoal = Number((latest - goalW).toFixed(1));
+        const goalText = toGoal === 0
+          ? `Goal reached! (${goalW} ${weightUnit()})`
+          : `${Math.abs(toGoal)} ${weightUnit()} ${toGoal > 0 ? 'above' : 'below'} goal (${goalW} ${weightUnit()})`;
+        document.getElementById('kpi-weight-goal').textContent = goalText;
+      } else {
+        document.getElementById('kpi-weight-val').textContent = '--';
+        document.getElementById('kpi-weight-delta').textContent = 'No data';
+        document.getElementById('kpi-weight-delta').className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500';
+        document.getElementById('kpi-weight-goal').textContent = `Goal: ${goalW} ${weightUnit()}`;
+      }
+
+      // 2. Today's Calories KPI
+      const todayCals = appState.calories
+        .filter(c => c.date === today)
+        .reduce((sum, c) => sum + c.calories, 0);
+      const targetCals = appState.settings.goals.dailyCalories;
+      const calPct = Math.min(100, Math.round((todayCals / targetCals) * 100));
+      const calDiff = targetCals - todayCals;
+
+      document.getElementById('kpi-cal-val').textContent = todayCals.toLocaleString();
+      document.getElementById('kpi-cal-target').textContent = `/ ${targetCals.toLocaleString()} kcal`;
+      const calBar = document.getElementById('kpi-cal-bar');
+      calBar.style.width = `${calPct}%`;
+      calBar.className = `h-full rounded-full transition-all duration-500 ${todayCals > targetCals ? 'bg-rose-500' : 'bg-amber-500'}`;
+      document.getElementById('kpi-cal-rem').textContent = calDiff >= 0
+        ? `${calDiff.toLocaleString()} kcal remaining`
+        : `${Math.abs(calDiff).toLocaleString()} kcal over target`;
+
+      // 3. Weekly Running Mileage KPI (Monday to Sunday of current week)
+      const now = new Date();
+      const dayOfWeek = now.getDay(); // 0=Sun, 1=Mon...
+      const diffToMon = (dayOfWeek === 0 ? -6 : 1) - dayOfWeek;
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+      const mondayISO = new Date(monday.getTime() - monday.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+
+      const weekRuns = appState.runs.filter(r => r.date >= mondayISO && r.date <= today);
+      const weekKm = weekRuns.reduce((sum, r) => sum + r.distanceKm, 0);
+      const displayWeekDist = toDisplayDist(weekKm);
+      const displayGoalDist = toDisplayDist(appState.settings.goals.weeklyRunKm);
+      const runPct = Math.min(100, Math.round((weekKm / appState.settings.goals.weeklyRunKm) * 100));
+
+      document.getElementById('kpi-run-val').textContent = `${displayWeekDist} ${distUnit()}`;
+      document.getElementById('kpi-run-target').textContent = `/ ${displayGoalDist} ${distUnit()}`;
+      document.getElementById('kpi-run-bar').style.width = `${runPct}%`;
+      document.getElementById('kpi-run-count').textContent = `${weekRuns.length} ${weekRuns.length === 1 ? 'run' : 'runs'} this week`;
+    }
+
+    // ==========================================
+    // RENDERING: CHARTS
+    // ==========================================
+    function getCutoffDateISO() {
+      if (chartTimeframe === 'All') return '0000-00-00';
+      const days = chartTimeframe === '7D' ? 6 : 29;
+      const d = new Date();
+      d.setDate(d.getDate() - days);
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    }
+
+    function renderCharts() {
+      const isDark = appState.settings.theme === 'dark';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)';
+      const tickColor = isDark ? '#94a3b8' : '#64748b';
+      const cutoff = getCutoffDateISO();
+
+      // --- 1. Weight Trend Line Chart ---
+      const wMap = new Map();
+      appState.weights
+        .filter(w => w.date >= cutoff)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
+        .forEach(w => wMap.set(w.date, toDisplayWeight(w.weightKg)));
+
+      const wLabels = Array.from(wMap.keys());
+      const wData = Array.from(wMap.values());
+      const wGoal = toDisplayWeight(appState.settings.goals.weightKg);
+
+      document.getElementById('weightChartEmpty').classList.toggle('hidden', wLabels.length > 0);
+      if (weightChartInstance) weightChartInstance.destroy();
+      if (wLabels.length > 0) {
+        weightChartInstance = new Chart(document.getElementById('weightChart'), {
+          type: 'line',
+          data: {
+            labels: wLabels.map(formatShortDate),
+            datasets: [
+              {
+                label: `Weight (${weightUnit()})`,
+                data: wData,
+                borderColor: '#6366f1',
+                backgroundColor: 'rgba(99, 102, 241, 0.12)',
+                borderWidth: 2.5,
+                fill: true,
+                tension: 0.3,
+                pointRadius: 4,
+                pointBackgroundColor: '#6366f1'
+              },
+              {
+                label: `Goal (${wGoal} ${weightUnit()})`,
+                data: wLabels.map(() => wGoal),
+                borderColor: '#10b981',
+                borderWidth: 2,
+                borderDash: [6, 6],
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { labels: { color: tickColor, usePointStyle: true, boxWidth: 8 } } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: tickColor } },
+              y: { grid: { color: gridColor }, ticks: { color: tickColor } }
+            }
+          }
+        });
+      }
+
+      // --- 2. Daily Calorie Bar Chart ---
+      const cMap = new Map();
+      appState.calories
+        .filter(c => c.date >= cutoff)
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .forEach(c => cMap.set(c.date, (cMap.get(c.date) || 0) + c.calories));
+
+      const cLabels = Array.from(cMap.keys());
+      const cData = Array.from(cMap.values());
+      const cGoal = appState.settings.goals.dailyCalories;
+
+      document.getElementById('calorieChartEmpty').classList.toggle('hidden', cLabels.length > 0);
+      if (calorieChartInstance) calorieChartInstance.destroy();
+      if (cLabels.length > 0) {
+        calorieChartInstance = new Chart(document.getElementById('calorieChart'), {
+          type: 'bar',
+          data: {
+            labels: cLabels.map(formatShortDate),
+            datasets: [
+              {
+                label: 'Calories (kcal)',
+                data: cData,
+                backgroundColor: cData.map(v => v > cGoal ? 'rgba(244, 63, 94, 0.8)' : 'rgba(245, 158, 11, 0.85)'),
+                borderRadius: 6,
+                maxBarThickness: 36
+              },
+              {
+                type: 'line',
+                label: `Target (${cGoal})`,
+                data: cLabels.map(() => cGoal),
+                borderColor: isDark ? '#cbd5e1' : '#475569',
+                borderWidth: 2,
+                borderDash: [5, 5],
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: tickColor, usePointStyle: true, boxWidth: 8 } } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: tickColor } },
+              y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor } }
+            }
+          }
+        });
+      }
+
+      // --- 3. Running Distance Bar Chart ---
+      const rMap = new Map();
+      appState.runs
+        .filter(r => r.date >= cutoff)
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .forEach(r => rMap.set(r.date, (rMap.get(r.date) || 0) + r.distanceKm));
+
+      const rLabels = Array.from(rMap.keys());
+      const rData = Array.from(rMap.values()).map(toDisplayDist);
+
+      document.getElementById('runChartEmpty').classList.toggle('hidden', rLabels.length > 0);
+      if (runChartInstance) runChartInstance.destroy();
+      if (rLabels.length > 0) {
+        runChartInstance = new Chart(document.getElementById('runChart'), {
+          type: 'bar',
+          data: {
+            labels: rLabels.map(formatShortDate),
+            datasets: [
+              {
+                label: `Distance (${distUnit()})`,
+                data: rData,
+                backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                borderRadius: 6,
+                maxBarThickness: 36
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: tickColor, usePointStyle: true, boxWidth: 8 } } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: tickColor } },
+              y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor } }
+            }
+          }
+        });
+      }
+    }
+
+    // ==========================================
+    // RENDERING: TODAY'S MEALS (IN LOG TAB)
+    // ==========================================
+    function renderTodayMeals() {
+      const today = getTodayISO();
+      const meals = appState.calories
+        .filter(c => c.date === today)
+        .sort((a, b) => b.createdAt - a.createdAt);
+
+      const total = meals.reduce((s, m) => s + m.calories, 0);
+      document.getElementById('today-meals-total').textContent = `${total.toLocaleString()} kcal`;
+
+      const container = document.getElementById('today-meals-list');
+      if (meals.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No meals logged today yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = meals.map(m => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+          <div class="min-w-0 pr-3">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">${escapeHtml(m.mealType)}</span>
+              <span class="text-sm font-semibold truncate">${escapeHtml(m.description)}</span>
+            </div>
+            ${m.protein ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${m.protein}g protein</p>` : ''}
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <span class="text-sm font-bold">${m.calories} kcal</span>
+            <button onclick="confirmDeleteEntry('calories', '${m.id}')" class="text-slate-400 hover:text-rose-500 transition-colors p-1" aria-label="Delete meal">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==========================================
+    // RENDERING: HISTORY TAB
+    // ==========================================
+    function renderHistory() {
+      let items = [];
+      if (historyFilter === 'all' || historyFilter === 'weight') {
+        items.push(...appState.weights.map(w => ({ ...w, _type: 'weight' })));
+      }
+      if (historyFilter === 'all' || historyFilter === 'calories') {
+        items.push(...appState.calories.map(c => ({ ...c, _type: 'calories' })));
+      }
+      if (historyFilter === 'all' || historyFilter === 'run') {
+        items.push(...appState.runs.map(r => ({ ...r, _type: 'run' })));
+      }
+
+      items.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+
+      const container = document.getElementById('history-list');
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-10 border border-slate-200/80 dark:border-slate-800 text-center space-y-2">
+            <div class="text-3xl">📭</div>
+            <p class="font-semibold text-sm">No entries found</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Log a weight, meal, or run to see your history here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        if (item._type === 'weight') {
+          return `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg shrink-0">⚖️</div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-sm">${toDisplayWeight(item.weightKg)} ${weightUnit()}</span>
+                    <span class="text-xs text-slate-400">• ${formatDisplayDate(item.date)}</span>
+                  </div>
+                  ${item.note ? `<p class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(item.note)}</p>` : ''}
+                </div>
+              </div>
+              <button onclick="confirmDeleteEntry('weights', '${item.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shrink-0" aria-label="Delete entry">
+                🗑️
+              </button>
+            </div>
+          `;
+        } else if (item._type === 'calories') {
+          return `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg shrink-0">🍽️</div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-sm">${item.calories} kcal</span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">${escapeHtml(item.mealType)}</span>
+                    <span class="text-xs text-slate-400">• ${formatDisplayDate(item.date)}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                    ${escapeHtml(item.description)}${item.protein ? ` · ${item.protein}g protein` : ''}
+                  </p>
+                </div>
+              </div>
+              <button onclick="confirmDeleteEntry('calories', '${item.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shrink-0" aria-label="Delete entry">
+                🗑️
+              </button>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg shrink-0">🏃</div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-sm">${toDisplayDist(item.distanceKm)} ${distUnit()}</span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">${escapeHtml(item.runType)}</span>
+                    <span class="text-xs text-slate-400">• ${formatDisplayDate(item.date)}</span>
+                  </div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    ${item.durationMin} min · Pace ${formatPace(item.durationMin, item.distanceKm)}${item.note ? ` · ${escapeHtml(item.note)}` : ''}
+                  </p>
+                </div>
+              </div>
+              <button onclick="confirmDeleteEntry('runs', '${item.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shrink-0" aria-label="Delete entry">
+                🗑️
+              </button>
+            </div>
+          `;
+        }
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==========================================
+    // DELETE, SAMPLE DATA, EXPORT & IMPORT
+    // ==========================================
+    function confirmDeleteEntry(collection, id) {
+      openModal(
+        'Delete Entry',
+        'Are you sure you want to permanently remove this entry?',
+        'Delete',
+        'bg-rose-600 hover:bg-rose-700',
+        () => {
+          appState[collection] = appState[collection].filter(item => item.id !== id);
+          saveState();
+          renderAll();
+          showToast('Entry deleted', '🗑️');
+        }
+      );
+    }
+
+    function confirmResetAll() {
+      openModal(
+        'Reset All Data',
+        'This will permanently erase all logged weights, meals, runs, and reset your goals. Consider exporting a JSON backup first.',
+        'Reset Everything',
+        'bg-rose-600 hover:bg-rose-700',
+        () => {
+          const currentTheme = appState.settings.theme;
+          appState = structuredClone(DEFAULT_STATE);
+          appState.settings.theme = currentTheme;
+          saveState();
+          updateUnitLabels();
+          renderAll();
+          showToast('All data has been reset', '🗑️');
+        }
+      );
+    }
+
+    function confirmLoadSampleData() {
+      openModal(
+        'Load 14-Day Sample Data',
+        'This will replace your current logs with 14 days of realistic weight, calorie, and running entries so you can preview the dashboard and charts.',
+        'Load Sample Data',
+        'bg-indigo-600 hover:bg-indigo-700',
+        () => {
+          generateSampleData();
+          saveState();
+          renderAll();
+          showToast('14-day sample data loaded!', '✨');
+        }
+      );
+    }
+
+    function generateSampleData() {
+      appState.weights = [];
+      appState.calories = [];
+      appState.runs = [];
+
+      const mealSamples = {
+        Breakfast: ['Oatmeal with berries & whey', 'Greek yogurt parfait', 'Scrambled eggs & wholegrain toast', 'Protein smoothie bowl'],
+        Lunch: ['Grilled chicken quinoa bowl', 'Turkey avocado wrap', 'Salmon & brown rice', 'Tuna Mediterranean salad'],
+        Dinner: ['Lean steak & roasted veggies', 'Stir-fry tofu & rice', 'Baked cod with sweet potato', 'Chicken pesto pasta'],
+        Snack: ['Apple & peanut butter', 'Almonds & protein bar', 'Cottage cheese & pineapple', 'Banana & rice cakes']
+      };
+
+      const runSchedule = [
+        { offset: 13, km: 5.0, min: 29.5, type: 'Easy', note: 'Relaxed morning shakeout' },
+        { offset: 11, km: 6.5, min: 35.0, type: 'Tempo', note: 'Steady threshold effort' },
+        { offset: 9,  km: 10.2, min: 61.0, type: 'Long Run', note: 'Weekend endurance loop' },
+        { offset: 6,  km: 5.2, min: 30.0, type: 'Easy', note: 'Felt light on my feet' },
+        { offset: 4,  km: 7.0, min: 36.5, type: 'Intervals', note: '6x800m repeats' },
+        { offset: 2,  km: 11.5, min: 68.0, type: 'Long Run', note: 'Strong negative split' },
+        { offset: 0,  km: 5.5, min: 31.0, type: 'Easy', note: 'Recovery jog' }
+      ];
+
+      let baseWeight = 73.2;
+
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const iso = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+
+        // Weight (gentle downward trend with natural daily fluctuation)
+        baseWeight = baseWeight - 0.12 + (Math.random() * 0.24 - 0.12);
+        appState.weights.push({
+          id: generateId(),
+          date: iso,
+          weightKg: Number(baseWeight.toFixed(1)),
+          note: i === 0 ? 'Morning weigh-in' : '',
+          createdAt: d.getTime()
+        });
+
+        // Calories (3-4 meals per day)
+        const types = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
+        types.forEach((t, idx) => {
+          const list = mealSamples[t];
+          const desc = list[(i + idx) % list.length];
+          const cals = t === 'Snack'
+            ? 200 + Math.floor(Math.random() * 140)
+            : 480 + Math.floor(Math.random() * 240);
+          const prot = t === 'Snack' ? 12 + (i % 8) : 30 + (i % 18);
+          appState.calories.push({
+            id: generateId(),
+            date: iso,
+            mealType: t,
+            description: desc,
+            calories: cals,
+            protein: prot,
+            createdAt: d.getTime() + idx * 1000
+          });
+        });
+
+        // Runs
+        const scheduled = runSchedule.find(r => r.offset === i);
+        if (scheduled) {
+          appState.runs.push({
+            id: generateId(),
+            date: iso,
+            distanceKm: scheduled.km,
+            durationMin: scheduled.min,
+            runType: scheduled.type,
+            note: scheduled.note,
+            createdAt: d.getTime() + 5000
+          });
+        }
+      }
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `pulsetrack-backup-${getTodayISO()}.json`);
+      showToast('JSON backup exported', '📦');
+    }
+
+    function exportCSV() {
+      const rows = [['Type', 'Date', 'Primary Value', 'Unit', 'Details', 'Notes']];
+      appState.weights.forEach(w => {
+        rows.push(['Weight', w.date, toDisplayWeight(w.weightKg), weightUnit(), '', w.note || '']);
+      });
+      appState.calories.forEach(c => {
+        rows.push(['Calories', c.date, c.calories, 'kcal', `${c.mealType}: ${c.description}`, c.protein ? `${c.protein}g protein` : '']);
+      });
+      appState.runs.forEach(r => {
+        rows.push(['Run', r.date, toDisplayDist(r.distanceKm), distUnit(), `${r.runType} (${r.durationMin} min, ${formatPace(r.durationMin, r.distanceKm)})`, r.note || '']);
+      });
+
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, `pulsetrack-summary-${getTodayISO()}.csv`);
+      showToast('CSV summary exported', '📄');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || (!Array.isArray(parsed.weights) && !Array.isArray(parsed.calories) && !Array.isArray(parsed.runs))) {
+            showToast('Invalid backup file format', '⚠️');
+            return;
+          }
+          appState = {
+            settings: {
+              ...DEFAULT_STATE.settings,
+              ...(parsed.settings || {}),
+              goals: { ...DEFAULT_STATE.settings.goals, ...(parsed.settings?.goals || {}) }
+            },
+            weights: parsed.weights || [],
+            calories: parsed.calories || [],
+            runs: parsed.runs || []
+          };
+          saveState();
+          applyTheme();
+          updateUnitLabels();
+          renderAll();
+          showToast('Backup imported successfully!', '📥');
+        } catch (err) {
+          showToast('Failed to parse JSON file', '⚠️');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // ==========================================
+    // MASTER RENDER & INIT
+    // ==========================================
+    function renderAll() {
+      renderDashboard();
+      if (activeTab === 'dashboard') renderCharts();
+      if (activeTab === 'log' && activeLogSubTab === 'calories') renderTodayMeals();
+      if (activeTab === 'history') renderHistory();
+    }
+
+    function initApp() {
+      // Set default dates to today
+      const today = getTodayISO();
+      document.getElementById('weight-date').value = today;
+      document.getElementById('cal-date').value = today;
+      document.getElementById('run-date').value = today;
+
+      applyTheme();
+      updateUnitLabels();
+      setChartTimeframe('7D');
+      setHistoryFilter('all');
+      switchLogSubTab('weight');
+      switchTab('dashboard');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
